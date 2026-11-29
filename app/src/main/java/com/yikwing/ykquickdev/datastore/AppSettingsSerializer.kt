@@ -5,9 +5,9 @@ import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
 import androidx.datastore.core.Serializer
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStore
 import com.yikwing.ykquickdev.AppSettings
-import com.yikwing.ykquickdev.UserPreferences
 import okio.buffer
 import okio.sink
 import okio.source
@@ -57,4 +57,5 @@ object AppSettingsSerializer : Serializer<AppSettings> {
 val Context.appSettingsStore: DataStore<AppSettings> by dataStore(
     fileName = "app_settings.pb",
     serializer = AppSettingsSerializer,
+    corruptionHandler = ReplaceFileCorruptionHandler { AppSettingsSerializer.defaultValue },
 )

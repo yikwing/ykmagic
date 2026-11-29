@@ -5,6 +5,7 @@ import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
 import androidx.datastore.core.Serializer
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStore
 import com.yikwing.ykquickdev.UserPreferences
 import okio.buffer
@@ -38,4 +39,5 @@ object UserPreferencesSerializer : Serializer<UserPreferences> {
 val Context.userPreferencesStore: DataStore<UserPreferences> by dataStore(
     fileName = "user_preferences.pb",
     serializer = UserPreferencesSerializer,
+    corruptionHandler = ReplaceFileCorruptionHandler { UserPreferencesSerializer.defaultValue },
 )

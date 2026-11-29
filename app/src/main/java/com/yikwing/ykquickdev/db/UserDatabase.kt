@@ -2,10 +2,9 @@ package com.yikwing.ykquickdev.db
 
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
-import com.yikwing.ykquickdev.api.entity.ChapterBean
 
 @Database(
-    entities = [User::class, ChapterBean::class],
+    entities = [User::class, ChapterEntity::class],
     version = 1,
     exportSchema = true,
     autoMigrations = [],
