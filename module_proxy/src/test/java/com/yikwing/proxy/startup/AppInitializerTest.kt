@@ -123,6 +123,39 @@ class AppInitializerTest {
             .build()
     }
 
+    // ==================== 生命周期：只能 build 一次 ====================
+
+    @Test
+    fun `second build should throw and not rerun tasks`() {
+        val initializer = AppInitializer(application).addTask(TaskA(runOrder))
+        initializer.build()
+
+        val error = runCatching { initializer.build() }.exceptionOrNull()
+
+        assertThat(error is IllegalStateException, `is`(true))
+        assertThat(runOrder, `is`(listOf("A")))
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun `addTask after build should throw`() {
+        val initializer = AppInitializer(application)
+        initializer.build()
+        initializer.addTask(TaskA(runOrder))
+    }
+
+    @Test
+    fun `build after failed build should throw instead of rerunning`() {
+        val initializer =
+            AppInitializer(application)
+                .addTask(Cycle1(runOrder))
+                .addTask(Cycle2(runOrder))
+        runCatching { initializer.build() }
+
+        val error = runCatching { initializer.build() }.exceptionOrNull()
+
+        assertThat(error is IllegalStateException, `is`(true))
+    }
+
     // ==================== debug 日志分支 ====================
 
     @Test

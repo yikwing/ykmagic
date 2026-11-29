@@ -107,6 +107,8 @@ AppInitializer.getInstance(this)
     .build(debug = true)
 ```
 
+生命周期：`addTask*` → `build()`（终态）。`build()` 只能调一次，之后再 `addTask` / `build` 抛 `IllegalStateException`；构建失败也不会重跑（Initializer 通常不幂等）。
+
 ### 创建初始化任务
 
 ```kotlin

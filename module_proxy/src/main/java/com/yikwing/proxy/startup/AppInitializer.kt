@@ -9,6 +9,10 @@ class AppInitializer(
 ) {
     private val taskList = mutableListOf<Initializer<*>>()
 
+    // Lifecycle: Collecting (addTask allowed) --build()--> Built (terminal).
+    // Initializers are not idempotent (SDK init, DI setup), so running them twice is a bug.
+    private var built = false
+
     companion object {
         @SuppressLint("StaticFieldLeak")
         @Volatile
@@ -20,12 +24,27 @@ class AppInitializer(
             }
     }
 
+    /** @throws IllegalStateException if [build] has already been called. */
+    @Synchronized
     fun addTask(initializer: Initializer<*>): AppInitializer {
+        check(!built) { "AppInitializer already built; addTask must be called before build()" }
         taskList.add(initializer)
         return this
     }
 
+    /**
+     * Runs all tasks once in dependency order.
+     *
+     * Marks the initializer as built before running, so a failed build (cycle, throwing task)
+     * is not retried: re-running half-finished initializers is worse than failing fast.
+     *
+     * @throws IllegalStateException if called more than once.
+     * @throws Error on circular or missing dependencies.
+     */
+    @Synchronized
     fun build(debug: Boolean = false) {
+        check(!built) { "AppInitializer.build() must only be called once" }
+        built = true
         val discoverList = discover(taskList)
 
         discoverList.forEach {
