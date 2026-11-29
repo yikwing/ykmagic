@@ -207,7 +207,8 @@ class NetConnectManager(
         }
 
     init {
-        // registerDefaultNetworkCallback 会立即触发一次 onCapabilitiesChanged 回调当前状态
+        // 先同步读取一次当前网络状态，避免 registerDefaultNetworkCallback 首次异步回调前误判为 Disconnected
+        _networkState.value = queryCurrentNetworkState()
         connectivityManager.registerDefaultNetworkCallback(networkCallback)
     }
 

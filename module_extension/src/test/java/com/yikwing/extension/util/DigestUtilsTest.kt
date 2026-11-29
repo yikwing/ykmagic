@@ -16,6 +16,8 @@ class DigestUtilsTest {
     private val abcMd5 = "900150983cd24fb0d6963f7d28e17f72"
     private val emptySha1 = "da39a3ee5e6b4b0d3255bfef95601890afd80709"
     private val abcSha1 = "a9993e364706816aba3e25717850c26c9cd0d89d"
+    private val emptySha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    private val abcSha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
 
     // ==================== crypto(String, algorithm) ====================
 
@@ -37,6 +39,16 @@ class DigestUtilsTest {
     @Test
     fun `sha1 of abc should match known vector`() {
         assertThat(DigestUtils.crypto("abc", DigestUtils.SHA1), `is`(abcSha1))
+    }
+
+    @Test
+    fun `sha256 of empty string should match known vector`() {
+        assertThat(DigestUtils.crypto("", DigestUtils.SHA256), `is`(emptySha256))
+    }
+
+    @Test
+    fun `sha256 of abc should match known vector`() {
+        assertThat(DigestUtils.crypto("abc", DigestUtils.SHA256), `is`(abcSha256))
     }
 
     @Test
@@ -74,6 +86,13 @@ class DigestUtilsTest {
         // SHA-1 固定 20 字节 → 20 段
         val result = DigestUtils.crypto2capital(byteArrayOf(), DigestUtils.SHA1)
         assertThat(result.split(":").size, `is`(20))
+    }
+
+    @Test
+    fun `crypto2capital should produce 32 sha256 segments`() {
+        // SHA-256 固定 32 字节 → 32 段
+        val result = DigestUtils.crypto2capital(byteArrayOf(), DigestUtils.SHA256)
+        assertThat(result.split(":").size, `is`(32))
     }
 
     @Test(expected = java.security.NoSuchAlgorithmException::class)

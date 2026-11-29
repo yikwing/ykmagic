@@ -3,7 +3,9 @@ package com.yikwing.extension.image
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
 import android.util.Log
 import android.util.Size
 import okio.Buffer
@@ -48,6 +50,9 @@ fun getImageDimensions(
 
 /**
  * 根据分辨率压缩图片
+ *
+ * API 28+ 使用 [ImageDecoder] 单次解码并自动处理 EXIF 旋转与等比缩放；
+ * API 26–27 回退到 `BitmapFactory` + `ExifInterface`。
  */
 fun getCompressedBitmapByResolution(
     context: Context,
@@ -55,6 +60,26 @@ fun getCompressedBitmapByResolution(
     targetWidth: Int = DEFAULT_TARGET_WIDTH,
     targetHeight: Int = DEFAULT_TARGET_HEIGHT,
 ): Bitmap? {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        return try {
+            val source = ImageDecoder.createSource(context.contentResolver, uri)
+            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                val width = info.size.width
+                val height = info.size.height
+                val scale = maxOf(width.toFloat() / targetWidth, height.toFloat() / targetHeight)
+                if (scale > 1f) {
+                    val scaledW = (width / scale).toInt().coerceAtLeast(1)
+                    val scaledH = (height / scale).toInt().coerceAtLeast(1)
+                    decoder.setTargetSize(scaledW, scaledH)
+                }
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "压缩图片失败: ${e.message}")
+            null
+        }
+    }
+
     val originSize = getImageDimensions(context, uri) ?: return null
     val widthScale = originSize.width.toFloat() / targetWidth
     val heightScale = originSize.height.toFloat() / targetHeight
@@ -69,11 +94,6 @@ fun getCompressedBitmapByResolution(
         }
 
     return try {
-        /**
-         * 	InputStream 是一次性的，不能多次读取。
-         * 	同一个 InputStream 不能同时用于 BitmapFactory.decodeStream() 和 ExifInterface 的读取。
-         *
-         * */
         val rotationInt =
             context.contentResolver.openInputStream(uri).use { inputStream ->
                 getExifRotationFromInputStream(inputStream)
@@ -93,6 +113,14 @@ fun getCompressedBitmapByResolution(
     }
 }
 
+private fun webpLossyFormat(): Bitmap.CompressFormat =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        Bitmap.CompressFormat.WEBP_LOSSY
+    } else {
+        @Suppress("DEPRECATION")
+        Bitmap.CompressFormat.WEBP
+    }
+
 /**
  * 压缩 Bitmap 到指定大小
  */
@@ -100,11 +128,12 @@ fun compressBitmap(
     bitmap: Bitmap,
     maxSizeKB: Int,
 ): ByteArray {
+    val format = webpLossyFormat()
     var compressCount = 0
     val buffer = Buffer()
     var quality = 100
 
-    bitmap.compress(Bitmap.CompressFormat.WEBP, quality, buffer.outputStream())
+    bitmap.compress(format, quality, buffer.outputStream())
     Log.d(TAG, "初次压缩图片大小: ${buffer.size / 1024} KB")
 
     // 循环压缩直到满足文件大小要求
@@ -119,7 +148,7 @@ fun compressBitmap(
 
         quality -= subtract
         buffer.clear()
-        bitmap.compress(Bitmap.CompressFormat.WEBP, quality, buffer.outputStream())
+        bitmap.compress(format, quality, buffer.outputStream())
         Log.d(TAG, "第${compressCount}次压缩后大小: ${buffer.size / 1024} KB")
     }
 

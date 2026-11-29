@@ -44,25 +44,37 @@ object GlobalContextProvider {
 
 /**
  * 通过资源 ID 获取 Drawable (可空)。如果找不到，返回 null。
+ *
+ * 注意：底层使用 `applicationContext`，不会感知 Activity 主题、深色模式与动态配色；
+ * UI 层请优先使用 Compose `painterResource` 或通过 Activity `Context` 获取。
  */
+@Deprecated("使用 applicationContext 会绕过 Activity 主题与深色模式，UI 层请优先使用 Context/Compose 资源 API")
 fun @receiver:DrawableRes Int.asDrawableOrNull(): Drawable? = ContextCompat.getDrawable(GlobalContextProvider.appContext, this)
 
 /**
  * 通过资源 ID 获取颜色值。
+ *
+ * 注意：底层使用 `applicationContext`，不会感知 Activity 主题、深色模式与动态配色。
  */
+@Deprecated("使用 applicationContext 会绕过 Activity 主题与深色模式，UI 层请优先使用 Context/Compose colorResource")
 fun @receiver:ColorRes Int.asColor(): Int = ContextCompat.getColor(GlobalContextProvider.appContext, this)
 
 /**
  * 通过资源 ID 获取 Typeface/字体 (可空)。如果找不到，返回 null。
  */
+@Deprecated("建议通过 DI 注入 Context 或在 Compose 中使用 FontFamily，避免依赖全局静态 Context")
 fun @receiver:FontRes Int.asTypefaceOrNull(): Typeface? = ResourcesCompat.getFont(GlobalContextProvider.appContext, this)
 
 /**
  * 通过资源 ID 获取字符串。
+ *
+ * 注意：底层使用 `applicationContext`，在 Per-App Language 或局部 Configuration 覆盖场景下可能与界面语言不一致。
  */
+@Deprecated("使用 applicationContext 可能绕过应用内多语言/主题配置，UI 层请优先使用 stringResource 或注入 Context")
 fun @receiver:StringRes Int.asString(): String = GlobalContextProvider.appContext.getString(this)
 
 /**
  * 通过资源 ID 获取格式化的字符串。
  */
+@Deprecated("使用 applicationContext 可能绕过应用内多语言/主题配置，UI 层请优先使用 stringResource 或注入 Context")
 fun @receiver:StringRes Int.asString(vararg formatArgs: Any): String = GlobalContextProvider.appContext.getString(this, *formatArgs)
