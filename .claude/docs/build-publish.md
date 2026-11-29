@@ -55,13 +55,13 @@ adb logcat | grep "YkQuickDev"   # 查看应用日志
 
 | 配置项 | 值 |
 |--------|-----|
-| AGP 版本 | 9.1.1 |
-| JDK 版本 | 17 |
-| Gradle 版本 | 9.3.0+ |
-| 编译 SDK | 36 (Android 15) |
+| AGP 版本 | 9.5.3 |
+| JDK 版本 | 17（统一用于 Gradle Daemon / Kotlin Toolchain / build-logic / CI） |
+| Gradle 版本 | 9.9.2 |
+| 编译 SDK | 37.2 |
 | 最低 SDK | 26 (Android 8.0) |
-| Kotlin 版本 | 2.3.20 |
-| KSP 版本 | 2.3.6 |
+| Kotlin 版本 | 2.4.21 |
+| KSP 版本 | 2.3.14 |
 
 **Convention Plugins**: 详见 [build-logic.md](build-logic.md)
 
@@ -96,8 +96,8 @@ storePassword=your_store_password
 ## app/build.gradle.kts 关键配置
 
 - **版本号生成**: `gitVersionCode()` 通过 Git commit 计数生成(基础值 4645)
-- **构建时间注入**: `manifestPlaceholders["debug_time"]` 记录打包时间
-- **JSON 配置注入**: `buildConfigField("String", "YK_CONFIG", ...)` 将 android_env.json 注入到 BuildConfig
+- **构建时间注入**: `manifestPlaceholders["debug_time"]` 读取 Gradle 属性 `buildTime`（默认 `"dev"`，发布时可传 `-PbuildTime=...`），保持 Configuration Cache 命中
+- **JSON 配置注入**: `buildConfigField("String", "YK_CONFIG", ...)` 通过 `providers.fileContents` 将 `android_env.json` 注入到 `BuildConfig`
 - **Wire 配置**: 由 `ykmagic.android.wire` Convention Plugin 管理，proto 文件位于 `src/main/protos`
 - **Room Schema**: 由 `ykmagic.android.room` Convention Plugin 管理，schema 导出到 `$projectDir/schemas`
 
@@ -109,7 +109,6 @@ storePassword=your_store_password
 ## Debug 工具
 
 仅 Debug 版本启用:
-- **Chucker**: 网络请求可视化抓包工具
 - **LeakCanary**: 内存泄漏检测
 - **Glance**: 性能监控工具
 
@@ -117,30 +116,16 @@ storePassword=your_store_password
 
 ## 模块发布
 
-各模块配置了 Maven 发布,可以发布到 JitPack:
+各模块通过 `ykmagic.android.publish` Convention Plugin 统一配置 Maven 发布，可以发布到 JitPack:
 - groupId: com.github.yikwing.ykmagic
 - artifactId: 对应模块名(config、network、proxy、extension、compose)
 
 ### 发布配置
-每个模块的 build.gradle.kts:
+每个模块的 build.gradle.kts 只需应用插件：
 ```kotlin
-android {
-    publishing {
-        singleVariant("release") {}
-    }
-}
-
-afterEvaluate {
-    publishing {
-        publications {
-            create<MavenPublication>("release") {
-                groupId = "com.yikwing"
-                artifactId = "模块名"
-                version = "版本号"
-                from(components["release"])
-            }
-        }
-    }
+plugins {
+    id("ykmagic.android.library")
+    id("ykmagic.android.publish")
 }
 ```
 

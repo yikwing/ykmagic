@@ -1,6 +1,3 @@
-import com.google.gson.GsonBuilder
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import java.util.Properties
 
 plugins {
@@ -17,25 +14,29 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// 读取config
-val jsonEnvFile: File = rootProject.file("./android_env.json")
-val injectJson = jsonEnvFile.readText()
+// 读取 config（通过 providers.fileContents 纳入 Configuration Cache 输入跟踪）
+val injectJson: String =
+    providers
+        .fileContents(rootProject.layout.projectDirectory.file("android_env.json"))
+        .asText
+        .orElse("{}")
+        .get()
 
-// 读取签名文件
-val keystorePropertiesFile: File = rootProject.file("keystore.properties")
-val keystoreProperties: Properties =
-    Properties().apply {
-        keystorePropertiesFile.inputStream().use { load(it) }
-    }
+// 读取签名配置（CI 环境缺少本地 keystore.properties 时回退默认签名）
+val keystoreProperties: Properties? =
+    providers
+        .fileContents(rootProject.layout.projectDirectory.file("keystore.properties"))
+        .asText
+        .orNull
+        ?.let { content ->
+            Properties().apply { load(content.reader()) }
+        }
 
-// 获取当前打包时间
-fun getDateStr(): String {
-    val localDate = LocalDateTime.now()
-    val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-    return localDate.format(formatter)
-}
+// 通过 Gradle 属性注入构建时间，避免配置阶段调用 LocalDateTime.now() 破坏 Configuration Cache
+// 发布构建可传 -PbuildTime="2026-11-29 12:00:00"
+val buildTime: String = providers.gradleProperty("buildTime").orElse("dev").get()
 
-// 获取version code
+// 获取 version code
 // Use providers.exec so the git call is a configuration-cache aware build input
 // instead of an unsupported configuration-time external process.
 //
@@ -60,25 +61,24 @@ fun gitVersionCode(): Int {
     return (output.trim().toIntOrNull() ?: 0) + 4645
 }
 
-// 获取最近五条git日志
-fun getGitLog(): String {
-    val cmd = "git log --oneline -5"
-    val process = ProcessBuilder(cmd.split(" ")).start()
-    process.inputStream.bufferedReader().use { reader ->
-        val outputs = reader.readLines()
-        return outputs.joinToString(separator = "") { it + "\n" }
-    }
-}
-
-// json格式化
-fun getJsonStr(): String {
-    val json =
-        with(GsonBuilder()) {
-            setPrettyPrinting()
-            create()
+// 将字符串转义为合法的 Java 字符串字面量（替代从 AGP classpath 泄漏的 GsonBuilder）
+fun escapeJavaStringLiteral(raw: String): String =
+    buildString(raw.length + 16) {
+        append('"')
+        for (ch in raw) {
+            when (ch) {
+                '\\' -> append("\\\\")
+                '"' -> append("\\\"")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                '\b' -> append("\\b")
+                '\u000C' -> append("\\f")
+                else -> append(ch)
+            }
         }
-    return json.toJson(injectJson)
-}
+        append('"')
+    }
 
 android {
     namespace = "com.yikwing.ykquickdev"
@@ -89,49 +89,46 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        manifestPlaceholders.apply {
-            put("debug_time", getDateStr())
-        }
-
-        ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
-        }
+        manifestPlaceholders["debug_time"] = buildTime
     }
 
     // localeFilters 是官方语言过滤 API，目前仍标记为 Incubating。
     @Suppress("UnstableApiUsage")
     androidResources {
-        localeFilters += listOf("en")
+        localeFilters += listOf("en", "zh")
     }
 
     signingConfigs {
-        create("config") {
-            storeFile = rootProject.file(keystoreProperties["storeFile"].toString())
-            keyAlias = keystoreProperties["keyAlias"].toString()
-            keyPassword = keystoreProperties["keyPassword"].toString()
-            storePassword = keystoreProperties["storePassword"].toString()
+        keystoreProperties?.let { props ->
+            create("config") {
+                storeFile = rootProject.file(props.getProperty("storeFile"))
+                keyAlias = props.getProperty("keyAlias")
+                keyPassword = props.getProperty("keyPassword")
+                storePassword = props.getProperty("storePassword")
+            }
         }
     }
 
+    val customSigningConfig = signingConfigs.findByName("config")
+    val escapedConfigJson = escapeJavaStringLiteral(injectJson)
+
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("config")
-            buildConfigField(
-                "String",
-                "YK_CONFIG",
-                getJsonStr(),
-            )
+            customSigningConfig?.let { signingConfig = it }
+            ndk {
+                abiFilters += listOf("arm64-v8a", "x86_64")
+            }
+            buildConfigField("String", "YK_CONFIG", escapedConfigJson)
         }
 
         release {
-            signingConfig = signingConfigs.getByName("config")
+            customSigningConfig?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
-            buildConfigField(
-                "String",
-                "YK_CONFIG",
-                getJsonStr(),
-            )
+            ndk {
+                abiFilters += listOf("arm64-v8a")
+            }
+            buildConfigField("String", "YK_CONFIG", escapedConfigJson)
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -159,14 +156,9 @@ dependencies {
     // 官方依赖库
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.fragment.ktx)
-    implementation(libs.androidx.collection.ktx)
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.work.runtime.ktx)
-
-    implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.recyclerview)
-    implementation(libs.androidx.webkit)
 
     // 三方依赖库
     implementation(libs.bundles.network.ktor)
@@ -182,9 +174,6 @@ dependencies {
         implementation(project(dep))
     }
 
-    // compose material-icons-extended
-    implementation(libs.material.icons.extended)
-
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
 
@@ -198,9 +187,6 @@ dependencies {
     // Debug依赖库
     debugImplementation(libs.glance)
     debugImplementation(libs.leakcanary.android)
-
-    debugImplementation(libs.chuckerteam)
-    releaseImplementation(libs.chuckerteam.no.op)
 
     // compose viewmodel 依赖
     implementation(libs.koin.compose.viewmodel)
