@@ -203,4 +203,4 @@ class NetworkInitTask : Initializer<Unit> {
 
 位置: `module_extension/.../network/NetConnectManager.kt`
 
-响应式网络状态监听（StateFlow），支持 WIFI / CELLULAR / ETHERNET / VPN / NONE 五种类型和 VPN 检测。实现 `Closeable`。核心 API：`networkState: StateFlow` / `isCurrentlyConnected` / `isVpnActive`。
+响应式网络状态监听（StateFlow），`NetworkState` 为 sealed：`Disconnected` / `Connected(type)`（type ∈ WIFI / CELLULAR / ETHERNET / VPN / OTHER，`Connected(NONE)` 构造即抛异常），支持 VPN 检测。实现 `Closeable`。核心 API：`networkState: StateFlow` / `isCurrentlyConnected` / `isVpnActive`。

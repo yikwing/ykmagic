@@ -28,20 +28,47 @@ enum class NetworkType {
     /** VPN 网络 */
     VPN,
 
+    /** 已连接，但传输类型不在上述之列（如蓝牙共享、USB、卫星） */
+    OTHER,
+
     /** 无网络连接 */
     NONE,
 }
 
 /**
- * 网络状态数据类
+ * 网络状态：只有 [Disconnected] 与 [Connected] 两种合法状态。
  *
- * @property isConnected 是否已连接网络
- * @property type 网络类型
+ * 用 sealed 而非 `(isConnected, type)` 两个独立字段，避免出现"已连接但类型为 NONE"
+ * 或"未连接但类型为 WIFI"之类自相矛盾的组合。[isConnected] / [type] 保留为便捷访问。
  */
-data class NetworkState(
-    val isConnected: Boolean = false,
-    val type: NetworkType = NetworkType.NONE,
-)
+sealed interface NetworkState {
+    /** 是否已连接（且经系统验证可访问互联网） */
+    val isConnected: Boolean
+
+    /** 网络类型；[Disconnected] 时恒为 [NetworkType.NONE] */
+    val type: NetworkType
+
+    /** 无可用（已验证）网络 */
+    data object Disconnected : NetworkState {
+        override val isConnected: Boolean get() = false
+        override val type: NetworkType get() = NetworkType.NONE
+    }
+
+    /**
+     * 已连接。
+     *
+     * @throws IllegalArgumentException 当 [type] 为 [NetworkType.NONE]（无网络请用 [Disconnected]）
+     */
+    data class Connected(
+        override val type: NetworkType,
+    ) : NetworkState {
+        init {
+            require(type != NetworkType.NONE) { "Connected requires a real transport; use Disconnected instead" }
+        }
+
+        override val isConnected: Boolean get() = true
+    }
+}
 
 /**
  * 网络连接管理器
@@ -75,10 +102,9 @@ data class NetworkState(
  * ```kotlin
  * val networkState by netConnectManager.networkState.collectAsStateWithLifecycle()
  *
- * if (networkState.isConnected) {
- *     Text("已连接: ${networkState.type}")
- * } else {
- *     Text("无网络连接")
+ * when (val state = networkState) {
+ *     is NetworkState.Connected -> Text("已连接: ${state.type}")
+ *     NetworkState.Disconnected -> Text("无网络连接")
  * }
  * ```
  *
@@ -104,7 +130,8 @@ data class NetworkState(
  *         NetworkType.WIFI -> enableHighQuality()
  *         NetworkType.CELLULAR -> enableDataSaver()
  *         NetworkType.VPN -> handleVpnConnection()
- *         else -> showOffline()
+ *         NetworkType.ETHERNET, NetworkType.OTHER -> enableHighQuality()
+ *         NetworkType.NONE -> showOffline()
  *     }
  * }
  * ```
@@ -135,7 +162,7 @@ class NetConnectManager(
     private val connectivityManager: ConnectivityManager =
         context.applicationContext.getSystemService(ConnectivityManager::class.java)
 
-    private val _networkState = MutableStateFlow(NetworkState())
+    private val _networkState = MutableStateFlow<NetworkState>(NetworkState.Disconnected)
 
     /** 网络状态 StateFlow，包含连接状态和网络类型 */
     val networkState: StateFlow<NetworkState> = _networkState.asStateFlow()
@@ -175,7 +202,7 @@ class NetConnectManager(
                 network: Network,
                 capabilities: NetworkCapabilities,
             ) {
-                _networkState.value = parseNetworkState(capabilities)
+                _networkState.value = networkStateOf(capabilities)
             }
         }
 
@@ -187,30 +214,10 @@ class NetConnectManager(
     // ==================== Private ====================
 
     private fun queryCurrentNetworkState(): NetworkState {
-        val network = connectivityManager.activeNetwork ?: return NetworkState()
+        val network = connectivityManager.activeNetwork ?: return NetworkState.Disconnected
         val capabilities =
-            connectivityManager.getNetworkCapabilities(network) ?: return NetworkState()
-        return parseNetworkState(capabilities)
-    }
-
-    private fun parseNetworkState(capabilities: NetworkCapabilities): NetworkState {
-        // NET_CAPABILITY_VALIDATED 确保网络有实际的互联网连接，而不仅仅是连接到路由器/门户
-        val isValidated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-        if (!isValidated) {
-            return NetworkState(isConnected = false, type = NetworkType.NONE)
-        }
-
-        // 优先级: WiFi > Cellular > Ethernet > VPN
-        val type =
-            when {
-                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> NetworkType.WIFI
-                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> NetworkType.CELLULAR
-                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> NetworkType.ETHERNET
-                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> NetworkType.VPN
-                else -> NetworkType.NONE
-            }
-
-        return NetworkState(isConnected = true, type = type)
+            connectivityManager.getNetworkCapabilities(network) ?: return NetworkState.Disconnected
+        return networkStateOf(capabilities)
     }
 
     /**
@@ -222,4 +229,24 @@ class NetConnectManager(
     fun release() {
         connectivityManager.unregisterNetworkCallback(networkCallback)
     }
+}
+
+/** Maps system capabilities to [NetworkState]. Pure, so it is unit-testable with a mocked [NetworkCapabilities]. */
+internal fun networkStateOf(capabilities: NetworkCapabilities): NetworkState {
+    // NET_CAPABILITY_VALIDATED 确保网络有实际的互联网连接，而不仅仅是连接到路由器/门户
+    if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+        return NetworkState.Disconnected
+    }
+
+    // 优先级: WiFi > Cellular > Ethernet > VPN；其余已验证传输归为 OTHER（此前误报为 NONE）
+    val type =
+        when {
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> NetworkType.WIFI
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> NetworkType.CELLULAR
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> NetworkType.ETHERNET
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> NetworkType.VPN
+            else -> NetworkType.OTHER
+        }
+
+    return NetworkState.Connected(type)
 }
