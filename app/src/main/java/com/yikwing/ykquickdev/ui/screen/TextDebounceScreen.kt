@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,20 +23,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.yikwing.compose.interaction.rememberThrottleClick
-import com.yikwing.ykquickdev.components.LocalNavigator
+import com.yikwing.compose.layout.sdp
 import com.yikwing.ykquickdev.ui.theme.RubikGemstonesRegular
 import com.yikwing.ykquickdev.ui.utils.navigate
-import com.yikwing.compose.layout.sdp
 import kotlinx.serialization.Serializable
 
 @Serializable
 data object TextDebounceRoute : NavKey
 
-fun EntryProviderScope<NavKey>.textDebounceEntry() {
+fun EntryProviderScope<NavKey>.textDebounceEntry(navigator: NavBackStack<NavKey>) {
     entry<TextDebounceRoute> {
-        val navigator = LocalNavigator.current
         TextDebounceScreen(
             navigationToPackInfo = dropUnlessResumed { navigator.navigate(PackageInfoRoute) },
         )
@@ -86,7 +86,7 @@ fun TextDebounceScreen(navigationToPackInfo: () -> Unit) {
             Text(
                 "$count",
                 fontFamily = RubikGemstonesRegular,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 24.sp,
             )
 

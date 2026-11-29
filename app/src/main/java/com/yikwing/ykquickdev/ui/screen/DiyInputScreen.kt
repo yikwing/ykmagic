@@ -11,8 +11,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import com.yikwing.ykquickdev.components.LocalNavigator
 import com.yikwing.ykquickdev.ui.theme.RubikGemstonesRegular
 import com.yikwing.ykquickdev.ui.utils.navigate
 import kotlinx.serialization.Serializable
@@ -20,9 +20,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object DiyInputRoute : NavKey
 
-fun EntryProviderScope<NavKey>.diyInputEntry() {
+fun EntryProviderScope<NavKey>.diyInputEntry(navigator: NavBackStack<NavKey>) {
     entry<DiyInputRoute> {
-        val navigator = LocalNavigator.current
         DiyInputScreen(
             navigationToAuth = dropUnlessResumed { navigator.navigate(AuthLoginRoute) },
         )

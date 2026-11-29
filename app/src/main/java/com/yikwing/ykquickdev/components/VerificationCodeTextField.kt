@@ -14,21 +14,19 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
@@ -46,15 +44,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun BaseVerificationCodeTextField(
     modifier: Modifier = Modifier,
     codeLength: Int = 4,
     onVerify: (String) -> Unit = {},
-    codeBox: @Composable RowScope.(codeLength: Int, index: Int, code: String) -> Unit
+    codeBox: @Composable RowScope.(codeLength: Int, index: Int, code: String) -> Unit,
 ) {
-    val textFieldState = remember { TextFieldState() }
+    val textFieldState = rememberTextFieldState()
     val currentCodeLength by rememberUpdatedState(codeLength)
     val currentOnVerify by rememberUpdatedState(onVerify)
     val focusManager = LocalFocusManager.current
@@ -77,33 +74,37 @@ fun BaseVerificationCodeTextField(
     BasicTextField(
         state = textFieldState,
         lineLimits = TextFieldLineLimits.SingleLine,
-        inputTransformation = InputTransformation {
-            if (length > codeLength || !asCharSequence().all { it.isDigit() }) {
-                revertAllChanges()
-            }
-        },
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Number, imeAction = ImeAction.Done
-        ),
-        modifier = Modifier
-            .padding(horizontal = 26.dp)
-            .fillMaxWidth()
-            .focusRequester(focusRequester)
-            .onFocusChanged {
-                if (it.isFocused) {
-                    keyboardController?.show()
+        inputTransformation =
+            InputTransformation {
+                if (length > codeLength || !asCharSequence().all { it.isDigit() }) {
+                    revertAllChanges()
                 }
-            }
-            .wrapContentHeight(),
+            },
+        keyboardOptions =
+            KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Done,
+            ),
+        modifier =
+            modifier
+                .padding(horizontal = 26.dp)
+                .fillMaxWidth()
+                .focusRequester(focusRequester)
+                .onFocusChanged {
+                    if (it.isFocused) {
+                        keyboardController?.show()
+                    }
+                }.wrapContentHeight(),
         decorator = { innerTextField ->
             Box {
                 val code = textFieldState.text.toString()
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color.Transparent),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(Color.Transparent),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceAround
+                    horizontalArrangement = Arrangement.SpaceAround,
                 ) {
                     for (i in 0 until codeLength) {
                         codeBox(codeLength, i, code)
@@ -112,102 +113,127 @@ fun BaseVerificationCodeTextField(
                 Box(
                     Modifier
                         .matchParentSize()
-                        .alpha(0f)
+                        .alpha(0f),
                 ) {
                     innerTextField()
                 }
             }
-        })
+        },
+    )
 }
 
 private enum class CodeState {
-    ENTERED, INPUTTING, PENDING
+    ENTERED,
+    INPUTTING,
+    PENDING,
 }
 
 @Composable
 fun VerificationCodeTextField(
-    modifier: Modifier = Modifier, onVerify: (String) -> Unit = {}
+    modifier: Modifier = Modifier,
+    onVerify: (String) -> Unit = {},
 ) {
     BaseVerificationCodeTextField(
-        onVerify = onVerify
+        modifier = modifier,
+        onVerify = onVerify,
     ) { _, index, code ->
         val isHasCode = index < code.length
         val fontSize = 24.sp
 
-        val codeState = if (isHasCode) {
-            CodeState.ENTERED
-        } else if (index == code.length) {
-            CodeState.INPUTTING
-        } else {
-            CodeState.PENDING
-        }
-
-        val cardColor = when (codeState) {
-            CodeState.ENTERED -> Color(0xFF466EFF)
-            CodeState.INPUTTING -> Color.White
-            CodeState.PENDING -> Color(0xFFF5F5F5)
-        }
-
-        val elevation = when (codeState) {
-            CodeState.ENTERED -> 3.dp
-            CodeState.INPUTTING -> 6.dp
-            CodeState.PENDING -> 0.dp
-        }
-
-        val textColor = when (codeState) {
-            CodeState.ENTERED -> Color.White
-            CodeState.INPUTTING -> Color.Gray
-            CodeState.PENDING -> Color.Gray
-        }
-
-        val blinkInterval = 1000L
-        var isVisible by remember { mutableStateOf(true) }
-        LaunchedEffect(blinkInterval) {
-            while (true) {
-                isVisible = !isVisible
-                delay(blinkInterval)
+        val codeState =
+            when {
+                isHasCode -> CodeState.ENTERED
+                index == code.length -> CodeState.INPUTTING
+                else -> CodeState.PENDING
             }
-        }
 
-        key(elevation) {
-            Card(
-                modifier = Modifier.size(46.dp), colors = CardDefaults.cardColors(
-                    containerColor = cardColor
-                ), elevation = CardDefaults.cardElevation(
-                    defaultElevation = elevation
-                )
+        val cardColor =
+            when (codeState) {
+                CodeState.ENTERED -> Color(0xFF466EFF)
+                CodeState.INPUTTING -> Color.White
+                CodeState.PENDING -> Color(0xFFF5F5F5)
+            }
+
+        val elevation =
+            when (codeState) {
+                CodeState.ENTERED -> 3.dp
+                CodeState.INPUTTING -> 6.dp
+                CodeState.PENDING -> 0.dp
+            }
+
+        val textColor =
+            when (codeState) {
+                CodeState.ENTERED -> Color.White
+                CodeState.INPUTTING -> Color.Gray
+                CodeState.PENDING -> Color.Gray
+            }
+
+        Card(
+            modifier = Modifier.size(46.dp),
+            colors =
+                CardDefaults.cardColors(
+                    containerColor = cardColor,
+                ),
+            elevation =
+                CardDefaults.cardElevation(
+                    defaultElevation = elevation,
+                ),
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center
-                ) {
-                    when (codeState) {
-                        CodeState.ENTERED -> {
-                            Text(
-                                code[index].toString(), style = TextStyle(
+                when (codeState) {
+                    CodeState.ENTERED -> {
+                        Text(
+                            code[index].toString(),
+                            style =
+                                TextStyle(
                                     fontSize = fontSize,
                                     color = textColor,
-                                    textAlign = TextAlign.Center
-                                )
-                            )
-                        }
-
-                        CodeState.INPUTTING -> {
-                            if (isVisible) {
-                                Text(
-                                    "-", style = TextStyle(
-                                        fontSize = fontSize,
-                                        color = textColor,
-                                        textAlign = TextAlign.Center
-                                    )
-                                )
-                            }
-                        }
-
-                        CodeState.PENDING -> {}
+                                    textAlign = TextAlign.Center,
+                                ),
+                        )
                     }
+
+                    CodeState.INPUTTING -> {
+                        BlinkingCursor(
+                            color = textColor,
+                            fontSize = fontSize,
+                        )
+                    }
+
+                    CodeState.PENDING -> {}
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BlinkingCursor(
+    color: Color,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    blinkIntervalMs: Long = 1000L,
+) {
+    var isVisible by remember { mutableStateOf(true) }
+    LaunchedEffect(blinkIntervalMs) {
+        while (true) {
+            delay(blinkIntervalMs)
+            isVisible = !isVisible
+        }
+    }
+
+    if (isVisible) {
+        Text(
+            "-",
+            style =
+                TextStyle(
+                    fontSize = fontSize,
+                    color = color,
+                    textAlign = TextAlign.Center,
+                ),
+        )
     }
 }
 

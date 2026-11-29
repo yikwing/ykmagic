@@ -11,9 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.yikwing.compose.lifecycle.dropUnlessResumed
-import com.yikwing.ykquickdev.components.LocalNavigator
 import com.yikwing.ykquickdev.ui.theme.RubikGemstonesRegular
 import com.yikwing.ykquickdev.ui.utils.navigate
 import kotlinx.serialization.Serializable
@@ -21,9 +21,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object PackageInfoRoute : NavKey
 
-fun EntryProviderScope<NavKey>.packageInfoEntry() {
+fun EntryProviderScope<NavKey>.packageInfoEntry(navigator: NavBackStack<NavKey>) {
     entry<PackageInfoRoute> {
-        val navigator = LocalNavigator.current
         PackageInfoScreen(
             navigationToPage = dropUnlessResumed { id -> navigator.navigate(ProductRoute(id)) },
             navigationToDiy = dropUnlessResumed { navigator.navigate(DiyInputRoute) },
@@ -40,10 +39,7 @@ fun PackageInfoScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier =
-            Modifier
-                .statusBarsPadding()
-                .then(modifier),
+        modifier = modifier.statusBarsPadding(),
     ) {
         Button(
             onClick = { navigationToPage("kotlin") },

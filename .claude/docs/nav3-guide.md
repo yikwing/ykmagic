@@ -22,9 +22,10 @@
 @Serializable
 data object TextDebounceRoute : NavKey          // Route: 路由定义
 
-fun EntryProviderScope<NavKey>.textDebounceEntry() {  // Entry: 注册路由
+fun EntryProviderScope<NavKey>.textDebounceEntry(
+    navigator: NavBackStack<NavKey>,
+) {                                             // Entry: 显式接收 navigator，避免隐式 CompositionLocal
     entry<TextDebounceRoute> {
-        val navigator = LocalNavigator.current
         TextDebounceScreen(                     // Screen: 纯 UI
             navigationToPackInfo = dropUnlessResumed { navigator.navigate(PackageInfoRoute) },
         )

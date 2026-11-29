@@ -6,11 +6,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.runtime.CompositionLocalProvider
-import com.yikwing.compose.interaction.NoIndication
-import com.yikwing.ykquickdev.app.AppNavGraph
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import com.yikwing.compose.layout.ProvideDesignScale
+import com.yikwing.ykquickdev.app.AppNavGraph
+import com.yikwing.ykquickdev.ui.theme.YkQuickDevTheme
 
 /**
  * <pre>
@@ -47,11 +49,14 @@ class ComposeActivity : ComponentActivity() {
         }
 
         setContent {
-            CompositionLocalProvider(
-                LocalIndication provides NoIndication,
-            ) {
+            YkQuickDevTheme {
                 ProvideDesignScale {
-                    AppNavGraph()
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                    ) {
+                        AppNavGraph()
+                    }
                 }
             }
         }
