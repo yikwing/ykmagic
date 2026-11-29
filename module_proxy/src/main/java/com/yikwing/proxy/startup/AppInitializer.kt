@@ -38,8 +38,7 @@ class AppInitializer(
      * Marks the initializer as built before running, so a failed build (cycle, throwing task)
      * is not retried: re-running half-finished initializers is worse than failing fast.
      *
-     * @throws IllegalStateException if called more than once.
-     * @throws Error on circular or missing dependencies.
+     * @throws IllegalStateException if called more than once, or on circular / missing dependencies.
      */
     @Synchronized
     fun build(debug: Boolean = false) {
@@ -57,16 +56,27 @@ class AppInitializer(
      * 使用拓扑排序（Kahn's 算法）解析任务依赖关系
      *
      * 算法思路：
-     * 1. 构建反向依赖图：记录哪些任务依赖当前任务
-     * 2. 计算入度：每个任务的依赖数量
-     * 3. 零入度入队：无依赖的任务可立即执行
-     * 4. 逐个消除：处理任务后，减少依赖它的任务的入度
-     * 5. 循环检测：如果无法处理所有任务，说明存在循环依赖
+     * 1. 校验未注册依赖：所有声明的依赖必须在 taskList 中注册
+     * 2. 构建反向依赖图：记录哪些任务依赖当前任务
+     * 3. 计算入度：每个任务的依赖数量
+     * 4. 零入度入队：无依赖的任务可立即执行
+     * 5. 逐个消除：处理任务后，减少依赖它的任务的入度
+     * 6. 循环检测：如果无法处理所有任务，说明存在循环依赖
      *
      * 时间复杂度：O(V + E)，V=任务数，E=依赖边数
      * 空间复杂度：O(V + E)
      */
     private fun discover(taskList: List<Initializer<*>>): List<Initializer<*>> {
+        val registeredClasses = taskList.mapTo(mutableSetOf()) { it.javaClass }
+        val missingDeps =
+            taskList
+                .flatMap { it.dependencies() }
+                .filterNot { it in registeredClasses }
+                .distinct()
+        check(missingDeps.isEmpty()) {
+            "存在未注册的依赖: ${missingDeps.joinToString { it.simpleName }}"
+        }
+
         val inDeCountMap = mutableMapOf<Initializer<*>, Int>()
         val zeroDeque = ArrayDeque<Initializer<*>>()
         val dependents = mutableMapOf<Class<*>, MutableList<Initializer<*>>>()
@@ -76,9 +86,7 @@ class AppInitializer(
         val sortedList = topologicalSort(inDeCountMap, zeroDeque, dependents)
 
         // 循环依赖检测
-        if (sortedList.size != taskList.size) {
-            throw Error("存在回环依赖")
-        }
+        check(sortedList.size == taskList.size) { "存在回环依赖" }
 
         return sortedList
     }

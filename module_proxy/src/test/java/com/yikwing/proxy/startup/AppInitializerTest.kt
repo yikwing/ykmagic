@@ -106,21 +106,33 @@ class AppInitializerTest {
 
     // ==================== 异常 ====================
 
-    @Test(expected = Error::class)
-    fun `cycle should throw`() {
+    @Test
+    fun `cycle should throw IllegalStateException`() {
         // Cycle1 依赖 Cycle2，Cycle2 依赖 Cycle1
-        AppInitializer(application)
-            .addTask(Cycle1(runOrder))
-            .addTask(Cycle2(runOrder))
-            .build()
+        val error =
+            runCatching {
+                AppInitializer(application)
+                    .addTask(Cycle1(runOrder))
+                    .addTask(Cycle2(runOrder))
+                    .build()
+            }.exceptionOrNull()
+
+        assertThat(error is IllegalStateException, `is`(true))
+        assertThat(error?.message, `is`("存在回环依赖"))
     }
 
-    @Test(expected = Error::class)
-    fun `task depending on unregistered class should throw cycle error`() {
-        // B 依赖 A，但 A 未被 addTask —— 入度永远无法减到 0，走循环分支报错
-        AppInitializer(application)
-            .addTask(TaskB(runOrder))
-            .build()
+    @Test
+    fun `task depending on unregistered class should throw missing dependency error`() {
+        // B 依赖 A，但 A 未被 addTask —— 明确报未注册依赖而非回环依赖
+        val error =
+            runCatching {
+                AppInitializer(application)
+                    .addTask(TaskB(runOrder))
+                    .build()
+            }.exceptionOrNull()
+
+        assertThat(error is IllegalStateException, `is`(true))
+        assertThat(error?.message, `is`("存在未注册的依赖: TaskA"))
     }
 
     // ==================== 生命周期：只能 build 一次 ====================
