@@ -5,6 +5,7 @@ import com.yikwing.network.CommonHeaders
 import com.yikwing.network.ssl.Https
 import com.yikwing.ykquickdev.BuildConfig
 import io.ktor.client.HttpClient
+import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.plugins.HttpRequestRetry
@@ -27,11 +28,9 @@ import org.koin.core.annotation.Singleton
 /**
  * 应用网络模块
  *
- * 提供 Json 序列化配置，并使用 CIO 引擎，通过 Ktor 原生插件组装 HttpClient：
- * - DefaultRequest: 基础 URL、Content-Type、Accept
- * - CommonHeaders: 公共请求头 version / User-Agent（强制覆盖请求级同名头）
- * - HttpRequestRetry: 仅 GET 请求自动重试（指数退避），见 [retryGetOnly]
- * - Logging: 请求/响应日志（Debug 模式输出 ALL）
+ * 提供 Json 序列化配置与共享 CIO [HttpClientEngine]：
+ * - [provideHttpClient]: API 专用客户端，安装 DefaultRequest、CommonHeaders、HttpRequestRetry（见 [retryGetOnly]）、Logging
+ * - [createImageHttpClient]: Coil 图片加载复用同一 CIO 引擎（共享连接池与 TLS 上下文），不附加 JSON 请求头与 ALL 级二进制响应日志
  */
 @Module
 object AppNetworkModule {
@@ -65,20 +64,25 @@ object AppNetworkModule {
     fun provideDebug(): Boolean = BuildConfig.DEBUG
 
     @Singleton
+    fun provideHttpClientEngine(
+        @DebugFlag debug: Boolean,
+    ): HttpClientEngine =
+        CIO.create {
+            if (debug) {
+                https {
+                    trustManager = Https.UnSafeTrustManager
+                }
+            }
+        }
+
+    @Singleton
     fun provideHttpClient(
+        engine: HttpClientEngine,
         json: Json,
         @BaseUrl baseUrl: String,
         @DebugFlag debug: Boolean,
     ): HttpClient =
-        HttpClient(CIO) {
-            engine {
-                if (debug) {
-                    https {
-                        trustManager = Https.UnSafeTrustManager
-                    }
-                }
-            }
-
+        HttpClient(engine) {
             install(HttpTimeout) {
                 requestTimeoutMillis = TIMEOUT_MS
                 connectTimeoutMillis = CONNECT_TIMEOUT_MS
@@ -107,6 +111,16 @@ object AppNetworkModule {
             install(Logging) {
                 logger = Logger.ANDROID
                 level = if (debug) LogLevel.ALL else LogLevel.NONE
+            }
+        }
+
+    /** 供 Coil 复用共享 CIO 引擎，避免额外创建引擎实例，同时跳过 API 专用的 JSON 头与全量日志 */
+    fun createImageHttpClient(engine: HttpClientEngine): HttpClient =
+        HttpClient(engine) {
+            install(HttpTimeout) {
+                requestTimeoutMillis = TIMEOUT_MS
+                connectTimeoutMillis = CONNECT_TIMEOUT_MS
+                socketTimeoutMillis = READ_WRITE_TIMEOUT_MS
             }
         }
 }

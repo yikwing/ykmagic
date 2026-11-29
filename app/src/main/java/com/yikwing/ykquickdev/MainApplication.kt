@@ -11,6 +11,7 @@ import androidx.work.WorkManager
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.crossfade
 import coil3.util.Logger
 import com.yikwing.extension.asColor
@@ -19,9 +20,12 @@ import com.yikwing.extension.io.copyAssetToCache
 import com.yikwing.network.checkProxy
 import com.yikwing.proxy.startup.AppInitializer
 import com.yikwing.ykquickdev.di.AppModule
+import com.yikwing.ykquickdev.di.AppNetworkModule
 import com.yikwing.ykquickdev.task.ConfigInjectInitTask
 import com.yikwing.ykquickdev.task.NetworkInitTask
 import com.yikwing.ykquickdev.work.CleanCacheWork
+import io.ktor.client.engine.HttpClientEngine
+import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.annotation.KoinApplication
 import org.koin.plugin.module.dsl.startKoin
@@ -116,18 +120,30 @@ class MainApplication :
         ImageLoader
             .Builder(context)
             .crossfade(true)
-            .logger(
-                object : Logger {
-                    override var minLevel: Logger.Level = Logger.Level.Debug
+            .components {
+                add(
+                    KtorNetworkFetcherFactory(
+                        httpClient = {
+                            AppNetworkModule.createImageHttpClient(get<HttpClientEngine>())
+                        },
+                    ),
+                )
+            }.apply {
+                if (BuildConfig.DEBUG) {
+                    logger(
+                        object : Logger {
+                            override var minLevel: Logger.Level = Logger.Level.Debug
 
-                    override fun log(
-                        tag: String,
-                        level: Logger.Level,
-                        message: String?,
-                        throwable: Throwable?,
-                    ) {
-                        Log.i(tag, message.toString())
-                    }
-                },
-            ).build()
+                            override fun log(
+                                tag: String,
+                                level: Logger.Level,
+                                message: String?,
+                                throwable: Throwable?,
+                            ) {
+                                Log.i(tag, message.toString())
+                            }
+                        },
+                    )
+                }
+            }.build()
 }
