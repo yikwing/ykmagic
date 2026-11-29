@@ -105,6 +105,20 @@ when (state) {
 }
 ```
 
+### 可重试加载 - 显式状态机
+
+`Loading → Success | Error`，`Error --retry--> Loading`；Success 为终态。参考 `HttpBinViewModel.retryableRequest`（纯函数，测试见 `HttpBinViewModelTest`）：
+
+```kotlin
+private val retryRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1) // 无 replay：非 Error 态的点击被丢弃
+private val headersFlow = retryableRequest(retryRequests) { repository.fetch() } // 再 stateIn(WhileSubscribed)
+fun retry() { retryRequests.tryEmit(Unit) }
+
+// UI：Error 分支用 StatePageDefaults.ErrorContent(message, onRetry = viewModel::retry)
+```
+
+> 不要让 Error 成为死胡同；也不要用 `null` / Boolean 组合表达"加载中"，状态与转移写进一个可单测的函数。
+
 > View 体系可用 `collectState` DSL（`onLoading` / `onSuccess` / `onFailure`）替代 `when` 块，需配合 `repeatOnLifecycle(STARTED)`。Compose 中直接用 `collectAsStateWithLifecycle()` + `when`。
 
 ### `requestResult` - 后台操作

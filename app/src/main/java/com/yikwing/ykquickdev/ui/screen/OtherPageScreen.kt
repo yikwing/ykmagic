@@ -25,10 +25,10 @@ import com.yikwing.compose.image.CornerRadius
 import com.yikwing.compose.image.ImageSource
 import com.yikwing.compose.image.RoundedImage
 import com.yikwing.network.RequestState
-import com.yikwing.network.onFailure
 import com.yikwing.network.onSuccess
 import com.yikwing.compose.layout.Center
 import com.yikwing.compose.layout.sdp
+import com.yikwing.compose.state.StatePageDefaults
 import com.yikwing.ykquickdev.viewmodel.HttpBinUiState
 import com.yikwing.ykquickdev.viewmodel.HttpBinViewModel
 import kotlinx.serialization.Serializable
@@ -47,6 +47,7 @@ fun EntryProviderScope<NavKey>.otherPageEntry() {
             id = product.id,
             uiState = uiState,
             onUserAgentClick = { viewModel.updateName("abc") },
+            onRetry = viewModel::retry,
         )
     }
 }
@@ -56,6 +57,7 @@ fun OtherPageScreen(
     id: String,
     uiState: HttpBinUiState,
     onUserAgentClick: () -> Unit,
+    onRetry: () -> Unit,
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Center {
@@ -93,9 +95,10 @@ fun OtherPageScreen(
                     }
 
                     is RequestState.Error -> {
-                        uiState.headers.onFailure {
-                            Text(text = "${it.message}", color = Color.Red)
-                        }
+                        StatePageDefaults.ErrorContent(
+                            message = uiState.headers.throwable.message,
+                            onRetry = onRetry,
+                        )
                     }
                 }
             }
@@ -110,5 +113,6 @@ private fun OtherPageScreenPreview() {
         id = "preview-product-123",
         uiState = HttpBinUiState(userName = "preview"),
         onUserAgentClick = {},
+        onRetry = {},
     )
 }
