@@ -13,6 +13,7 @@ build-logic/
     └── src/main/kotlin/
         ├── AndroidApplicationConventionPlugin.kt
         ├── AndroidLibraryConventionPlugin.kt
+        ├── AndroidLibraryPublishConventionPlugin.kt
         ├── ComposeConventionPlugin.kt
         ├── AndroidRoomConventionPlugin.kt
         ├── AndroidKoinConventionPlugin.kt
@@ -29,14 +30,15 @@ build-logic/
 
 | 插件 | 用途 | 自动添加依赖 |
 |------|------|------------|
-| `ykmagic.android.application` | App 模块（compileSdk=36, minSdk=26, Java17） | core-ktx, appcompat, lifecycle-runtime-ktx, coroutines, testBundle, androidTestBundle |
-| `ykmagic.android.library` | Library 模块（同 SDK 版本） | 同 application |
+| `ykmagic.android.application` | App 模块（compileSdk=37.2, minSdk=26, JVM 17） | core-ktx, appcompat, lifecycle-runtime-ktx, coroutines, testBundle, androidTestBundle |
+| `ykmagic.android.library` | Library 模块（含通用 testRunner / consumerProguardFiles / release buildType） | 同 application |
+| `ykmagic.android.publish` | Library 模块 Maven 发布（`com.yikwing:<module>:1.0.1`） | — |
 | `ykmagic.android.compose` | Jetpack Compose | compose-bom(platform), material3, ui-tooling-preview, ui-test-junit4, ui-tooling(debug) |
 | `ykmagic.android.koin` | Koin 注入 + 编译期依赖检查（userLogs 开启） | koin-bom(platform), koin-compose, koin-annotations |
 | `ykmagic.android.room` | Room 数据库（schema→`$projectDir/schemas`） | room3-runtime, room3-compiler(ksp) |
 | `ykmagic.android.wire` | Wire Protobuf（proto→`src/main/protos`, `android=false`） | — |
 
-> JVM Toolchain 17 由 Application/Library 插件内部配置，无需额外声明。
+> JVM Toolchain 17（`ProjectConfig.JVM_VERSION`）由 Application/Library 插件内部配置，与 `gradle-daemon-jvm.properties`、CI 保持一致。
 
 ## 使用指南
 
@@ -64,12 +66,9 @@ plugins {
 
 ```kotlin
 plugins {
-    // Convention Plugins
     id("ykmagic.android.library")
     id("ykmagic.android.koin")
-
-    // 其他插件
-    id("maven-publish")
+    id("ykmagic.android.publish")
 }
 
 android {
@@ -86,8 +85,7 @@ android {
 
 | 修改项 | 文件位置 |
 |--------|---------|
-| SDK 版本 | `build-logic/convention/src/main/kotlin/ProjectConfig.kt` → `COMPILE_SDK` / `MIN_SDK` / `TARGET_SDK` |
-| Java/JVM 版本 | `build-logic/convention/src/main/kotlin/com/yikwing/ykmagic/KotlinAndroid.kt` → `jvmToolchain()` |
+| SDK / JVM 版本 | `build-logic/convention/src/main/kotlin/ProjectConfig.kt` → `COMPILE_SDK` / `MIN_SDK` / `TARGET_SDK` / `JVM_VERSION` |
 | 添加新插件 | 在 `src/main/kotlin/` 创建插件类 + 在 `build.gradle.kts` 的 `gradlePlugin.plugins` 中注册 |
 
 ## 注意事项

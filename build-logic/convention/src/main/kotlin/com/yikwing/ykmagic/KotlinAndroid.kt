@@ -27,6 +27,6 @@ internal fun Project.configureKotlinAndroid(
 
 private fun Project.configureKotlin() {
     extensions.configure<KotlinAndroidProjectExtension> {
-        jvmToolchain(11)
+        jvmToolchain(ProjectConfig.JVM_VERSION)
     }
 }

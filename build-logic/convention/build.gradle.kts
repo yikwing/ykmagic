@@ -52,5 +52,9 @@ gradlePlugin {
             id = "ykmagic.android.wire"
             implementationClass = "AndroidWireConventionPlugin"
         }
+        register("androidLibraryPublish") {
+            id = "ykmagic.android.publish"
+            implementationClass = "AndroidLibraryPublishConventionPlugin"
+        }
     }
 }

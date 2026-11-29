@@ -12,7 +12,21 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             pluginManager.apply("com.android.library")
 
             extensions.configure<LibraryExtension> {
-                defaultConfig.minSdk = ProjectConfig.MIN_SDK
+                defaultConfig {
+                    minSdk = ProjectConfig.MIN_SDK
+                    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+                    consumerProguardFiles("consumer-rules.pro")
+                }
+
+                buildTypes {
+                    release {
+                        isMinifyEnabled = false
+                        proguardFiles(
+                            getDefaultProguardFile("proguard-android-optimize.txt"),
+                            "proguard-rules.pro",
+                        )
+                    }
+                }
 
                 // Library 模块默认不启用 BuildConfig
                 // 需要的模块在自己的 build.gradle.kts 中显式启用
