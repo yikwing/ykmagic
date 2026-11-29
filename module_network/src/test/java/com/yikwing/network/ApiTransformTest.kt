@@ -211,6 +211,23 @@ class ApiTransformTest {
         }
 
     @Test
+    fun `requestResult should run block on given dispatcher`() =
+        runBlocking {
+            val executor = Executors.newSingleThreadExecutor { Thread(it, "injected-dispatcher") }
+            try {
+                var blockThread: String? = null
+                requestResult(executor.asCoroutineDispatcher()) {
+                    blockThread = Thread.currentThread().name
+                    BaseHttpResult(data = "ok", errorMsg = "", errorCode = 0)
+                }
+
+                assertThat(blockThread, startsWith("injected-dispatcher"))
+            } finally {
+                executor.shutdown()
+            }
+        }
+
+    @Test
     fun `requestResult should return failure with ApiException when code fails`() =
         runBlocking {
             val result =
@@ -267,6 +284,23 @@ class ApiTransformTest {
             val result = requestRawResult { "payload" }
 
             assertThat(result.getOrNull(), `is`("payload"))
+        }
+
+    @Test
+    fun `requestRawResult should run block on given dispatcher`() =
+        runBlocking {
+            val executor = Executors.newSingleThreadExecutor { Thread(it, "injected-dispatcher") }
+            try {
+                var blockThread: String? = null
+                requestRawResult(executor.asCoroutineDispatcher()) {
+                    blockThread = Thread.currentThread().name
+                    "payload"
+                }
+
+                assertThat(blockThread, startsWith("injected-dispatcher"))
+            } finally {
+                executor.shutdown()
+            }
         }
 
     @Test

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -77,6 +78,7 @@ fun <T> requestStateFlow(
  * 适用于只需要一次性结果的场景，如上传日志、文件上传、提交表单等
  * 使用 Kotlin 标准库的 Result 类型，无 Loading 状态
  *
+ * @param dispatcher 执行 [block] 与响应转换的调度器，默认 [Dispatchers.IO]；测试时可注入替换
  * @param block API 调用的 suspend 函数
  * @return Result<T?> 包装的结果，失败时 exception 恒为 [ApiException]
  * @throws CancellationException 协程被取消时原样重抛，不会包装进 Result
@@ -98,16 +100,21 @@ fun <T> requestStateFlow(
  * val data = requestResult { apiService.getData() }.getOrNull()
  * ```
  */
-suspend fun <T> requestResult(block: suspend () -> BaseHttpResult<T>): Result<T?> =
-    try {
-        // 转换结果，成功返回数据，错误码校验失败时抛出 ApiException
-        Result.success(transformHttpResult(block()))
-    } catch (exception: CancellationException) {
-        // 取消异常需要重抛，不捕获
-        throw exception
-    } catch (exception: Exception) {
-        ApiConfig.logger("requestResult", "Error: ${exception.message}", exception)
-        Result.failure(exception.toApiException())
+suspend fun <T> requestResult(
+    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    block: suspend () -> BaseHttpResult<T>,
+): Result<T?> =
+    withContext(dispatcher) {
+        try {
+            // 转换结果，成功返回数据，错误码校验失败时抛出 ApiException
+            Result.success(transformHttpResult(block()))
+        } catch (exception: CancellationException) {
+            // 取消异常需要重抛，不捕获
+            throw exception
+        } catch (exception: Exception) {
+            ApiConfig.logger("requestResult", "Error: ${exception.message}", exception)
+            Result.failure(exception.toApiException())
+        }
     }
 
 /**
@@ -116,16 +123,22 @@ suspend fun <T> requestResult(block: suspend () -> BaseHttpResult<T>): Result<T?
  * 与 [requestResult] 相同的异常语义，但不做错误码校验，适用于直接返回业务实体的接口
  * （如 httpbin.org）。单独命名而非重载 [requestResult]，避免 lambda 返回值类型推断歧义。
  *
+ * @param dispatcher 执行 [block] 的调度器，默认 [Dispatchers.IO]；测试时可注入替换
  * @param block API 调用的 suspend 函数
  * @return Result<T> 包装的结果，失败时 exception 恒为 [ApiException]
  * @throws CancellationException 协程被取消时原样重抛，不会包装进 Result
  */
-suspend fun <T> requestRawResult(block: suspend () -> T): Result<T> =
-    try {
-        Result.success(block())
-    } catch (exception: CancellationException) {
-        throw exception
-    } catch (exception: Exception) {
-        ApiConfig.logger("requestRawResult", "Error: ${exception.message}", exception)
-        Result.failure(exception.toApiException())
+suspend fun <T> requestRawResult(
+    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    block: suspend () -> T,
+): Result<T> =
+    withContext(dispatcher) {
+        try {
+            Result.success(block())
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            ApiConfig.logger("requestRawResult", "Error: ${exception.message}", exception)
+            Result.failure(exception.toApiException())
+        }
     }

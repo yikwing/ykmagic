@@ -7,6 +7,7 @@ import com.yikwing.ykquickdev.api.entity.Headers
 import com.yikwing.ykquickdev.api.entity.HttpBinHeaders
 import io.mockk.coEvery
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.hamcrest.CoreMatchers.`is`
 import org.hamcrest.CoreMatchers.instanceOf
@@ -27,7 +28,11 @@ import java.io.IOException
 class OtherRepositoryImplTest {
     private val defaultLogger = ApiConfig.logger
     private val httpBinApi = mockk<HttpBinApi>()
-    private val repository = OtherRepositoryImpl(httpBinApi = httpBinApi)
+    private val repository =
+        OtherRepositoryImpl(
+            httpBinApi = httpBinApi,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
 
     @Before
     fun setup() {

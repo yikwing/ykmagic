@@ -37,3 +37,8 @@ annotation class ApplicationScope
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class DefaultDispatcher
+
+/** Dispatchers.IO，注入而非硬编码以便测试替换 */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class IoDispatcher

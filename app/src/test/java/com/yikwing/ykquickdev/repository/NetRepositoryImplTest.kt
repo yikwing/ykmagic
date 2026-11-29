@@ -9,6 +9,7 @@ import com.yikwing.ykquickdev.db.ChapterDao
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -39,6 +40,7 @@ class NetRepositoryImplTest {
         NetRepositoryImpl(
             wanAndroidApi = wanAndroidApi,
             chapterDao = chapterDao,
+            ioDispatcher = Dispatchers.Unconfined,
         )
 
     @Before
@@ -138,7 +140,7 @@ class NetRepositoryImplTest {
             val original = chapter(id = 1)
             val updated = chapter(id = 2).copy(name = "updated")
             val cache = InMemoryChapterDao(listOf(original, chapter(id = 2)))
-            val repository = NetRepositoryImpl(wanAndroidApi, cache)
+            val repository = NetRepositoryImpl(wanAndroidApi, cache, Dispatchers.Unconfined)
             coEvery { wanAndroidApi.getChapters() } returns
                 BaseHttpResult(data = listOf(updated), errorMsg = "", errorCode = 0)
 
@@ -150,7 +152,7 @@ class NetRepositoryImplTest {
     fun `refresh with an empty list should clear the cache`() =
         runBlocking {
             val cache = InMemoryChapterDao(listOf(chapter(id = 1)))
-            val repository = NetRepositoryImpl(wanAndroidApi, cache)
+            val repository = NetRepositoryImpl(wanAndroidApi, cache, Dispatchers.Unconfined)
             coEvery { wanAndroidApi.getChapters() } returns
                 BaseHttpResult(data = emptyList(), errorMsg = "", errorCode = 0)
 
@@ -163,7 +165,7 @@ class NetRepositoryImplTest {
         runBlocking {
             val original = listOf(chapter(id = 1))
             val cache = InMemoryChapterDao(original)
-            val repository = NetRepositoryImpl(wanAndroidApi, cache)
+            val repository = NetRepositoryImpl(wanAndroidApi, cache, Dispatchers.Unconfined)
             coEvery { wanAndroidApi.getChapters() } returns
                 BaseHttpResult(data = null, errorMsg = "", errorCode = 0)
 

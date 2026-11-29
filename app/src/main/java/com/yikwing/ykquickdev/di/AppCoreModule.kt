@@ -23,6 +23,10 @@ object AppCoreModule {
     @DefaultDispatcher
     fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
 
+    @Singleton
+    @IoDispatcher
+    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
     /**
      * 提供应用级 CoroutineScope
      * - 使用 SupervisorJob：子协程失败不影响其他协程

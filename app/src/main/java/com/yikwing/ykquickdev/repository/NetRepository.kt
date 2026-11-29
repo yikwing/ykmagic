@@ -6,7 +6,9 @@ import com.yikwing.network.requestResult
 import com.yikwing.ykquickdev.api.apiserver.WanAndroidApi
 import com.yikwing.ykquickdev.api.entity.ChapterBean
 import com.yikwing.ykquickdev.db.ChapterDao
+import com.yikwing.ykquickdev.di.IoDispatcher
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import org.koin.core.annotation.Singleton
 
@@ -20,6 +22,7 @@ interface NetRepository {
 class NetRepositoryImpl(
     private val wanAndroidApi: WanAndroidApi,
     private val chapterDao: ChapterDao,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : NetRepository {
     // ==================== Chapters SSOT（读写分离）====================
 
@@ -37,7 +40,8 @@ class NetRepositoryImpl(
      * @return 失败时为 [ApiException]（网络与写库失败均是），CancellationException 会重抛
      */
     override suspend fun fetchAndCacheChapters(): Result<Unit> {
-        val chapters = requestResult { wanAndroidApi.getChapters() }.getOrElse { return Result.failure(it) }
+        val chapters =
+            requestResult(ioDispatcher) { wanAndroidApi.getChapters() }.getOrElse { return Result.failure(it) }
         if (chapters == null) return Result.success(Unit)
         // Not mapCatching: it would also swallow CancellationException.
         return try {
