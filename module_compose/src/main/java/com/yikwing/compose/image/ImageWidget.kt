@@ -34,6 +34,7 @@ sealed class ImageSource {
 @Composable
 private fun BaseImage(
     source: ImageSource,
+    contentDescription: String?,
     contentScale: ContentScale,
     modifier: Modifier = Modifier,
     @DrawableRes placeholder: Int? = null,
@@ -43,7 +44,7 @@ private fun BaseImage(
             Image(
                 painter = painterResource(id = source.resId),
                 modifier = modifier,
-                contentDescription = null,
+                contentDescription = contentDescription,
                 contentScale = contentScale,
             )
         }
@@ -52,7 +53,7 @@ private fun BaseImage(
             AsyncImage(
                 model = source.url,
                 modifier = modifier,
-                contentDescription = null,
+                contentDescription = contentDescription,
                 contentScale = contentScale,
                 placeholder = placeholder?.let { painterResource(it) },
             )
@@ -64,6 +65,7 @@ private fun BaseImage(
 fun RoundedImage(
     source: ImageSource,
     modifier: Modifier = Modifier,
+    contentDescription: String? = null,
     contentScale: ContentScale = ContentScale.Crop,
     @DrawableRes placeholder: Int? = null,
     corner: CornerRadius = CornerRadius(),
@@ -77,15 +79,16 @@ fun RoundedImage(
                 bottomEnd = corner.bottomEnd,
             )
         }
-    BaseImage(source, contentScale, modifier.clip(shape), placeholder)
+    BaseImage(source, contentDescription, contentScale, modifier.clip(shape), placeholder)
 }
 
 @Composable
 fun CircleImage(
     source: ImageSource,
     modifier: Modifier = Modifier,
+    contentDescription: String? = null,
     contentScale: ContentScale = ContentScale.Crop,
     @DrawableRes placeholder: Int? = null,
 ) {
-    BaseImage(source, contentScale, modifier.clip(CircleShape), placeholder)
+    BaseImage(source, contentDescription, contentScale, modifier.clip(CircleShape), placeholder)
 }
