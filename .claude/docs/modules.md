@@ -80,14 +80,12 @@ StatePage(
 }
 ```
 
-### 5. module_permission - 权限请求模块
-- 基于 Fragment 封装统一的权限请求流程
-- 简化权限申请逻辑
-
-### 6. module_proxy - 基础组件模块
+### 5. module_proxy - 基础组件模块
 - 提供 BaseActivity、BaseFragment、LazyFragment
 - ActivityHierarchyManager 管理 Activity 栈
 - AppInitializer 支持模块化初始化
+
+> 权限请求：已废弃旧版 `module_permission`（Fragment 注入方案），Compose 页面直接使用 `rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions())`。
 
 ---
 

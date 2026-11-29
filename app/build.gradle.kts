@@ -177,7 +177,6 @@ dependencies {
         ":module_network",
         ":module_proxy",
         ":module_extension",
-        ":module_permission",
         ":module_compose",
     ).forEach { dep ->
         implementation(project(dep))

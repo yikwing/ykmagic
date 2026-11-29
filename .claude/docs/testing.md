@@ -179,7 +179,7 @@ assertThat(result, sameInstance(other))   // 引用相等;警惕 coroutines stac
 | module_extension | `BooleanExtensionsTest` / `CollectionExtensionsTest` / `FlowExtensionsTest` / `LocalDateUtilsTest` / `NotNullSingleVarTest` / `CacheManagerTest` / `ColorExtensionsTest` / `DigestUtilsTest` / `InitStateTest` | 扩展函数、Flow、时间、LRU、摘要等 |
 | module_network | `RequestStateTest` / `ApiTransformTest` / `ApiExceptionTest` | 三态 DSL、`requestStateFlow` / `requestResult` 全路径、异常包装 |
 | module_proxy | `AppInitializerTest` / `ActivityHierarchyManagerTest` | Kahn 拓扑、Activity 栈 |
-| module_compose / module_permission / app | 仅占位 | 对应类以 Compose 声明 / Android Framework 包装为主,纯单测价值低 |
+| module_compose / app | 仅占位 | 对应类以 Compose 声明 / Android Framework 包装为主,纯单测价值低 |
 
 新增 Network/Extension/Proxy 的 public API 时,默认在对应 `*Test.kt` 补用例;只涉及 Compose 声明的改动可不补单测,改用手动验证。
 

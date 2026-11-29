@@ -34,7 +34,7 @@ YkQuickDev - Android 快速开发框架库
 | 后台任务 | `app/.../work/` | WorkManager 任务实现 |
 | UI 工具组件 | `app/.../ui/widget/` | 页面级非通用 Widget |
 
-**模块**: config(配置) | network(网络) | extension(工具) | proxy(框架) | compose(Compose组件) | permission(权限)
+**模块**: config(配置) | network(网络) | extension(工具) | proxy(框架) | compose(Compose组件)
 
 ---
 

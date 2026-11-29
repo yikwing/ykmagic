@@ -119,7 +119,7 @@ storePassword=your_store_password
 
 各模块配置了 Maven 发布,可以发布到 JitPack:
 - groupId: com.github.yikwing.ykmagic
-- artifactId: 对应模块名(config、network、proxy、extension、permission、compose)
+- artifactId: 对应模块名(config、network、proxy、extension、compose)
 
 ### 发布配置
 每个模块的 build.gradle.kts:

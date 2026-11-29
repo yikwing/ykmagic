@@ -25,7 +25,6 @@ Android 快速开发框架库，提供网络请求、配置管理、权限处理
 | **module_network** | Ktor Client 封装，拦截器注入，Debug 网络抓包 |
 | **module_extension** | Kotlin 扩展函数 / 工具类集合 |
 | **module_datastore** | DataStore 扩展封装 |
-| **module_permission** | 基于 Fragment 的统一权限请求 |
 | **module_proxy** | BaseActivity / BaseFragment / AppInitializer |
 | **module_component** | 自定义 View 组件 |
 
@@ -46,7 +45,6 @@ Android 快速开发框架库，提供网络请求、配置管理、权限处理
    implementation("com.github.yikwing.ykmagic:network:$ykmagicVersion")
    implementation("com.github.yikwing.ykmagic:extension:$ykmagicVersion")
    implementation("com.github.yikwing.ykmagic:datastore:$ykmagicVersion")
-   implementation("com.github.yikwing.ykmagic:permission:$ykmagicVersion")
    implementation("com.github.yikwing.ykmagic:proxy:$ykmagicVersion")
    implementation("com.github.yikwing.ykmagic:component:$ykmagicVersion")
    ```
