@@ -22,6 +22,7 @@ dependencies {
     compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.compose.gradlePlugin)
     compileOnly(libs.room.gradlePlugin)
+    compileOnly(libs.ksp.gradlePlugin)
     compileOnly(libs.wire.gradlePlugin)
     compileOnly(libs.koin.compilerGradlePlugin)
 }
@@ -43,6 +44,10 @@ gradlePlugin {
         register("androidRoom") {
             id = "ykmagic.android.room"
             implementationClass = "AndroidRoomConventionPlugin"
+        }
+        register("androidKtorApi") {
+            id = "ykmagic.android.ktorapi"
+            implementationClass = "AndroidKtorApiConventionPlugin"
         }
         register("androidKoin") {
             id = "ykmagic.android.koin"

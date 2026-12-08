@@ -24,6 +24,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "YkQuickDev"
+includeBuild("ktor-api")
 include(":app")
 include(":module_config")
 include(":module_network")

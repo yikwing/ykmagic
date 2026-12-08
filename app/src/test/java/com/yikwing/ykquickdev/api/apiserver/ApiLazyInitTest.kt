@@ -1,5 +1,6 @@
 package com.yikwing.ykquickdev.api.apiserver
 
+import com.yikwing.ktorapi.asProvider
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -36,7 +37,7 @@ class ApiLazyInitTest {
                     mockJsonClient("""{"data":[],"errorCode":0,"errorMsg":""}""")
                 }
             try {
-                val api = WanAndroidApi(lazyClient, executor.asCoroutineDispatcher())
+                val api = lazyClient.asProvider(executor.asCoroutineDispatcher()).createWanAndroidApi()
                 val response = api.getChapters()
 
                 assertThat(initThread, startsWith("io-lazy-init"))
@@ -60,7 +61,7 @@ class ApiLazyInitTest {
                     )
                 }
             try {
-                val api = HttpBinApi(lazyClient, executor.asCoroutineDispatcher())
+                val api = lazyClient.asProvider(executor.asCoroutineDispatcher()).createHttpBinApi()
                 val response = api.getHeaders()
 
                 assertThat(initThread, startsWith("io-lazy-init"))

@@ -1,6 +1,8 @@
 package com.yikwing.ykquickdev.di
 
 import com.yikwing.config.YkConfigManager
+import com.yikwing.ktorapi.HttpClientProvider
+import com.yikwing.ktorapi.asProvider
 import com.yikwing.network.CommonHeaders
 import com.yikwing.network.ssl.Https
 import com.yikwing.ykquickdev.BuildConfig
@@ -21,6 +23,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.serialization.json.Json
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Singleton
@@ -113,6 +116,16 @@ object AppNetworkModule {
                 level = if (debug) LogLevel.ALL else LogLevel.NONE
             }
         }
+
+    /**
+     * 供 KSP 生成的 `@KtorApi` 实现使用：将首次 `Lazy<HttpClient>`（含 CIO/TLS）初始化
+     * 延迟到首个请求且确保执行在 [ioDispatcher] 上，避免 DI 解析阶段在主线程初始化。
+     */
+    @Singleton
+    fun provideHttpClientProvider(
+        httpClient: Lazy<HttpClient>,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+    ): HttpClientProvider = httpClient.asProvider(ioDispatcher)
 
     /** 供 Coil 复用共享 CIO 引擎，避免额外创建引擎实例，同时跳过 API 专用的 JSON 头与全量日志 */
     fun createImageHttpClient(engine: HttpClientEngine): HttpClient =

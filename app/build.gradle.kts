@@ -10,6 +10,7 @@ plugins {
     id("ykmagic.android.wire")
 
     id("ykmagic.android.room")
+    id("ykmagic.android.ktorapi")
     id("ykmagic.android.koin")
     alias(libs.plugins.kotlin.serialization)
 }
